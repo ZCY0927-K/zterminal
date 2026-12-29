@@ -1,0 +1,21 @@
+# 本地构建与发布包
+/bin/
+/dist/
+ 
+# 源码备份与实际同步内容
+/_backup/
+/backup/
+/coderepo/
+ 
+# 本地凭据和环境配置
+.env
+.env.*
+credentials.json
+config.local.json
+sync.lock/
+ 
+# 编辑器和系统临时文件
+*.swp
+*.swo
+*~
+.DS_Store

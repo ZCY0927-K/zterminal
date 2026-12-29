@@ -22,18 +22,18 @@ import (
 // 密码从控制终端读取，不接受命令行参数或重定向输入。
 // SIGKILL 无法捕获，因此无法保证在强制杀死进程时恢复终端。
 func readLoginInput() (string, string, error) {
-	tty, err := os.OpenFile("/dev/tty", os.O_RDWR, 0)
+	tty, display, closeConsole, err := openLoginConsole()
 	if err != nil {
 		return "", "", errors.New("需要可交互终端，不能通过管道提交密码")
 	}
-	defer tty.Close()
+	defer closeConsole()
 
 	fd := int(tty.Fd())
 	if !term.IsTerminal(fd) {
 		return "", "", errors.New("当前输入不是终端")
 	}
 
-	if _, err := fmt.Fprint(tty, "用户名或邮箱："); err != nil {
+	if _, err := fmt.Fprint(display, "用户名或邮箱："); err != nil {
 		return "", "", err
 	}
 	username, err := bufio.NewReader(tty).ReadString('\n')
@@ -56,12 +56,12 @@ func readLoginInput() (string, string, error) {
 		os.Interrupt,
 		syscall.SIGTERM,
 		syscall.SIGHUP,
-		syscall.SIGTSTP,
+		platformPauseSignal(),
 	)
 	defer signal.Stop(interrupt)
 	defer term.Restore(fd, state)
 
-	if _, err := fmt.Fprint(tty, "密码（不回显）："); err != nil {
+	if _, err := fmt.Fprint(display, "密码（不回显）："); err != nil {
 		return "", "", err
 	}
 
@@ -78,12 +78,12 @@ func readLoginInput() (string, string, error) {
 	select {
 	case <-interrupt:
 		_ = term.Restore(fd, state)
-		fmt.Fprintln(tty)
+		fmt.Fprintln(display)
 		return "", "", errors.New("已取消密码输入")
 
 	case value := <-done:
 		_ = term.Restore(fd, state)
-		fmt.Fprintln(tty)
+		fmt.Fprintln(display)
 		if value.err != nil {
 			return "", "", errors.New("读取密码失败")
 		}

@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"zecery.local/zterminal/internal/privatefs"
 )
 
 const DefaultServer = "https://zcyk124.zecery.top"
@@ -64,7 +65,7 @@ func checkDirectory(directory string) error {
 	if real != absolute {
 		return errors.New("配置路径不能包含符号链接")
 	}
-	if info.Mode().Perm()&0077 != 0 {
+	if err := privatefs.Check(directory); err != nil {
 		return errors.New("配置目录权限必须禁止其他用户访问")
 	}
 	return nil
@@ -78,7 +79,7 @@ func checkFile(filename string) error {
 	if !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 {
 		return errors.New("配置文件必须是普通文件")
 	}
-	if info.Mode().Perm()&0077 != 0 {
+	if err := privatefs.Check(filename); err != nil {
 		return errors.New("配置文件权限必须禁止其他用户访问")
 	}
 	return nil
@@ -133,7 +134,7 @@ func Save(filename string, c Config) error {
 	defer os.Remove(file.Name())
 	defer file.Close()
 
-	if err := file.Chmod(0600); err != nil {
+	if err := privatefs.Protect(file.Name()); err != nil {
 		return err
 	}
 	if _, err := file.Write(append(data, '\n')); err != nil {

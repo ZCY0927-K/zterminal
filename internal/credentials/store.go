@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"zecery.local/zterminal/internal/privatefs"
 )
 
 type Credentials struct {
@@ -54,8 +55,7 @@ func privateDirectory(filename string) error {
 	if err != nil {
 		return err
 	}
-	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 ||
-		info.Mode().Perm()&0077 != 0 {
+	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return errors.New("凭据父目录必须是私有普通目录")
 	}
 	real, err := filepath.EvalSymlinks(directory)
@@ -65,7 +65,7 @@ func privateDirectory(filename string) error {
 	if real != directory {
 		return errors.New("凭据目录路径不能包含符号链接")
 	}
-	return nil
+	return privatefs.Check(directory)
 }
 
 func privateFile(filename string) error {
@@ -73,11 +73,10 @@ func privateFile(filename string) error {
 	if err != nil {
 		return err
 	}
-	if !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 ||
-		info.Mode().Perm()&0077 != 0 {
+	if !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 {
 		return errors.New("凭据文件必须是私有普通文件")
 	}
-	return nil
+	return privatefs.Check(filename)
 }
 
 func Save(filename string, c Credentials) error {
@@ -103,7 +102,7 @@ func Save(filename string, c Credentials) error {
 	defer os.Remove(file.Name())
 	defer file.Close()
 
-	if err := file.Chmod(0600); err != nil {
+	if err := privatefs.Protect(file.Name()); err != nil {
 		return err
 	}
 	if _, err := file.Write(append(data, '\n')); err != nil {

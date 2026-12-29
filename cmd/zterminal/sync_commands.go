@@ -120,8 +120,8 @@ func scanLocal(root string) (map[string]syncItem, error) {
 			if !info.Mode().IsRegular() {
 				return errors.New("不允许同步特殊文件")
 			}
-			if stat, ok := info.Sys().(*syscall.Stat_t); ok && stat.Nlink != 1 {
-				return errors.New("首版不支持多重硬链接文件")
+			if err := checkSingleLink(target, info); err != nil {
+				return err
 			}
 			const limit = 64 * 1024 * 1024
 			if info.Size() > limit {

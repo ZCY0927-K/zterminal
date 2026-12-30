@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 )
 
-const version = "0.1.0-dev"
+const version = "0.1.0"
 
 const helpText = `Zecery Terminal — CodeRepo 命令行客户端
  
@@ -143,8 +143,11 @@ func initWorkspace(directory string) (string, bool, error) {
 }
 
 func main() {
+	restoreEncoding := setupConsoleEncoding()
+	defer restoreEncoding()
 	if err := run(os.Args[1:], os.Stdout, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, "错误：", err)
+		restoreEncoding()
 		os.Exit(1)
 	}
 }

@@ -74,7 +74,17 @@ func prepareConfigDirectory(directory string) error {
 
 	if err := checkWindowsDirectory(absolute); err == nil {
 		// 已有目录必须已经满足私有权限，不静默重写它的 ACL。
-		return privatefs.Check(absolute)
+		if err := privatefs.Check(absolute); err == nil {
+			return nil
+		}
+		entries, err := os.ReadDir(absolute)
+		if err != nil {
+			return err
+		}
+		if len(entries) != 0 {
+			return errors.New("已有配置目录非空且 ACL 不符合要求，停止自动修复")
+		}
+		return privatefs.Protect(absolute)
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
@@ -84,7 +94,7 @@ func prepareConfigDirectory(directory string) error {
 	}
 	if err := privatefs.Protect(absolute); err != nil {
 		// 不删除目录，保留失败现场；不会继续保存配置或 JWT。
-		return errors.New("Windows 配置目录 ACL 设置失败，初始化已停止")
+		return errors.Join(errors.New("Windows 配置目录 ACL 设置失败"), err)
 	}
 	return nil
 }

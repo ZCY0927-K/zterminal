@@ -71,7 +71,7 @@ func readLoginInput() (string, string, error) {
 	}
 	done := make(chan result, 1)
 	go func() {
-		data, err := term.ReadPassword(fd)
+		data, err := readConsolePassword(fd)
 		done <- result{data: data, err: err}
 	}()
 
@@ -85,7 +85,7 @@ func readLoginInput() (string, string, error) {
 		_ = term.Restore(fd, state)
 		fmt.Fprintln(display)
 		if value.err != nil {
-			return "", "", errors.New("读取密码失败")
+			return "", "", fmt.Errorf("Password input failed: %w", value.err)
 		}
 		if len(value.data) == 0 || len(value.data) > 16384 {
 			return "", "", errors.New("密码为空或过长")
